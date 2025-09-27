@@ -1,271 +1,85 @@
-# FarmerChat - AI Agricultural Assistant
+# CLAUDE.md
 
-⚠️ **IMPORTANT DOCUMENTATION INSTRUCTIONS** ⚠️
-> **ALWAYS update this file when creating Git checkpoints!**
->
-> When working with Claude or any AI assistant on this project:
-> 1. **Document EVERY Git checkpoint** in the Git Checkpoints section below
-> 2. Include commit hash, date, and detailed description of changes
-> 3. Update this file BEFORE committing when making significant changes
-> 4. Keep checkpoints organized chronologically with most recent first
-> 5. Use descriptive commit messages and reference them here
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Git Checkpoints
+## Project: FarmerChat - AI Agricultural Assistant
 
-### Checkpoint #2: Initial FarmerChat Implementation
-**Commit Hash**: `55f4d44`
-**Date**: September 27, 2025
-**Branch**: main
-**Description**: Complete transformation of Next.js starter into FarmerChat agricultural assistant
-
-#### Changes Made:
-- ✅ Rebranded entire application as FarmerChat with agricultural theme
-- ✅ Implemented comprehensive settings modal with 6 farm-focused sections
-- ✅ Fixed critical UI issues (Cancel/Save buttons visibility, sidebar text cutoff)
-- ✅ Added responsive mobile design with hamburger menu and overlay
-- ✅ Created polished chat interface with AI model selection
-- ✅ Added gradient backgrounds, smooth transitions, dark/light theme support
-- ✅ Removed API Keys section (managed by service provider, not end users)
-- ✅ Created comprehensive CLAUDE.md documentation
-- ✅ Added 26 new component files (UI components, chat interface, settings)
-- ✅ Configured TypeScript types and AI provider integrations
-
-#### Files Changed:
-- 32 files changed
-- 8,886 insertions(+)
-- 2,547 deletions(-)
-
-#### Rollback Command:
-```bash
-git reset --hard 55f4d44
-```
-
----
-
-### Checkpoint #1: Initial Next.js Setup
-**Commit Hash**: `45ac4e8`
-**Date**: September 26, 2025
-**Branch**: main
-**Description**: Initial commit from Create Next App with TypeScript and Tailwind CSS
-
----
-
-## Project Overview
-FarmerChat is a modern, responsive web application that provides AI-powered agricultural assistance to farmers. Built with Next.js 15, TypeScript, and Tailwind CSS, it offers a polished chat interface with comprehensive settings management and farm-focused features.
-
-## Tech Stack
-- **Framework**: Next.js 15.5.4 (App Router)
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS with custom theme
-- **UI Components**: Radix UI primitives with custom shadcn/ui components
-- **AI Models**: Support for OpenAI (GPT-4, GPT-4o) and Google (Gemini) models
-- **State Management**: React hooks with local state
-- **Markdown**: react-markdown with GitHub Flavored Markdown support
-
-## Key Features
-
-### 1. Agricultural-Focused Branding
-- Custom green/emerald color scheme throughout the application
-- Leaf icon branding representing agriculture
-- Farm-themed quick action buttons:
-  - Crop Diagnosis (pest and disease identification)
-  - Planting Advice (best practices for crops)
-  - Weather Analysis (climate guidance)
-  - Irrigation Planning (water management)
-
-### 2. Responsive Design
-- Mobile-first approach with breakpoint-based layouts
-- Collapsible sidebar with hamburger menu on mobile
-- Touch-friendly interface elements
-- Adaptive modal sizes for different screen sizes
-
-### 3. Comprehensive Settings Modal
-- **Farm Profile**: Personal and farm information management
-- **Farm Settings**: Environmental preferences (soil type, climate, irrigation)
-- **Notifications**: SMS/email alerts for weather, pests, and market updates
-- **Appearance**: Theme customization (light/dark/system)
-- **Language & Region**: Localization support
-- **Privacy**: Data security settings
-
-### 4. Chat Interface
-- Streaming AI responses with real-time updates
-- Markdown rendering for formatted responses
-- Model selection dropdown (GPT-4o, GPT-4o Mini, etc.)
-- Tool integration indicators
-- Typing indicators and loading states
-
-## Project Structure
-
-```
-genai-chat-app/
-├── app/
-│   ├── layout.tsx          # Root layout with theme provider
-│   ├── page.tsx            # Home page with ChatInterface
-│   ├── globals.css         # Global styles and Tailwind config
-│   └── api/
-│       └── chat/
-│           └── route.ts    # Chat API endpoint
-├── components/
-│   ├── chat/
-│   │   └── chat-interface-new.tsx  # Main chat component
-│   ├── settings-modal.tsx          # Comprehensive settings
-│   ├── theme-provider.tsx          # Dark/light theme support
-│   ├── theme-toggle.tsx            # Theme switcher
-│   └── ui/                         # Reusable UI components
-│       ├── button.tsx
-│       ├── dialog.tsx
-│       ├── input.tsx
-│       ├── textarea.tsx
-│       ├── select.tsx
-│       ├── switch.tsx
-│       ├── checkbox.tsx
-│       ├── scroll-area.tsx
-│       └── ...
-├── lib/
-│   ├── ai-providers.ts    # AI model configurations
-│   ├── types.ts           # TypeScript type definitions
-│   └── utils.ts           # Utility functions
-└── public/                # Static assets
-
-```
+A Next.js 15 application providing AI-powered agricultural assistance with multi-model support (OpenAI, Google Gemini) and a farm-focused interface.
 
 ## Development Commands
 
 ```bash
-# Install dependencies
-npm install
-
-# Run development server
+# Development server (port 3000)
 npm run dev
 
-# Build for production
+# Production build
 npm run build
-
-# Start production server
 npm start
 
-# Run linter
+# Linting
 npm run lint
-
-# Type checking
-npm run type-check
 ```
 
-## Environment Variables
+## Architecture Overview
 
-Create a `.env.local` file with the following variables:
+### AI Model Integration Pattern
+The application uses Vercel AI SDK with a unified interface for multiple providers:
+- **Route Handler**: `app/api/chat/route.ts` handles all AI requests using edge runtime
+- **Provider Abstraction**: Models are configured in `lib/ai-providers.ts` with provider-specific initialization
+- **Streaming Responses**: Uses `streamText` from Vercel AI SDK for real-time response streaming
+- **Model Switching**: Frontend can switch models dynamically while preserving chat context
 
-```env
-# OpenAI API Configuration
-OPENAI_API_KEY=your_openai_api_key_here
+### Component Architecture
+- **Chat Interface**: `components/chat/chat-interface-new.tsx` manages the entire chat UI state, including model selection, message history, and streaming responses
+- **Settings Modal**: `components/settings-modal.tsx` implements a multi-section modal with sidebar navigation pattern - sections render conditionally based on `activeSection` state
+- **UI Components**: Radix UI primitives wrapped with custom styling in `components/ui/` - all follow data-slot pattern for consistent theming
 
-# Google AI Configuration
-GOOGLE_API_KEY=your_google_api_key_here
+### State Management Pattern
+- No global state management - each component manages its own state
+- Settings persist in local component state with `hasChanges` flag tracking modifications
+- Chat messages stored in array state with optimistic updates during streaming
 
-# Optional: Other AI providers
-ANTHROPIC_API_KEY=your_anthropic_api_key_here
-```
+### Styling Architecture
+- Tailwind CSS v4 with custom agricultural theme colors (green/emerald)
+- Dark mode support via next-themes provider in root layout
+- Component variants handled by class-variance-authority (CVA)
+- All UI components use `cn()` utility for conditional class merging
 
-## Key Improvements Made
+## Critical Implementation Details
 
-### UI/UX Enhancements
-1. **Fixed Settings Modal Layout**
-   - Resolved issue with Cancel/Save buttons not showing
-   - Fixed sidebar text cutoff by widening sidebar (w-56 → w-64)
-   - Shortened descriptions for better readability
-   - Proper flex layout ensuring footer stays visible
+### Settings Modal Footer Issue
+The Cancel/Save buttons must be placed at the correct nesting level within the flex container (`flex-1 flex flex-col`) but AFTER the ScrollArea to remain visible. The modal uses `h-[85vh] max-h-[700px]` to ensure footer visibility.
 
-2. **Responsive Mobile Design**
-   - Added mobile overlay for sidebar
-   - Hamburger menu icon on mobile devices
-   - Responsive grid layouts (1 column mobile, 2 columns desktop)
-   - Touch-optimized input areas
+### Sidebar Text Overflow
+Settings sidebar width is set to `w-64` (256px) to prevent text cutoff. Section descriptions are kept concise to fit within this width.
 
-3. **Visual Polish**
-   - Gradient backgrounds and buttons
-   - Smooth transitions and hover effects
-   - Consistent spacing and padding
-   - Professional color scheme
+### Environment Variables
+Required in `.env.local`:
+- `OPENAI_API_KEY` - For OpenAI models
+- `GOOGLE_GENERATIVE_AI_API_KEY` - For Google Gemini models (note: not `GOOGLE_API_KEY`)
 
-### Code Quality
-1. **Component Organization**
-   - Modular component structure
-   - Reusable UI components
-   - Clear separation of concerns
-   - TypeScript for type safety
+### API Route Error Handling
+The chat route checks for API keys before model initialization and returns appropriate error messages. Edge runtime is used for better streaming performance.
 
-2. **Accessibility**
-   - Proper ARIA labels
-   - Keyboard navigation support
-   - Screen reader compatibility
-   - Focus management
+## Git Checkpoints Documentation
 
-3. **Performance**
-   - Optimized re-renders
-   - Lazy loading where appropriate
-   - Efficient state management
-   - Streaming responses
+⚠️ **MANDATORY**: Update the checkpoints section below when making significant commits.
 
-## Configuration Notes
+### Checkpoint #3: CLAUDE.md Improvements
+**Commit Hash**: `467bfd2`
+**Date**: September 27, 2025
+**Description**: Added Git checkpoints section and documentation requirements
 
-### Tailwind CSS Custom Theme
-The application uses custom Tailwind configuration with:
-- Extended color palette for agricultural theme
-- Custom animations (fade-in, slide-up)
-- Responsive breakpoints optimized for farming devices
-- Custom border radius and spacing scales
+### Checkpoint #2: Initial FarmerChat Implementation
+**Commit Hash**: `55f4d44`
+**Date**: September 27, 2025
+**Description**: Complete transformation into agricultural assistant app
+- Rebranded as FarmerChat with farm-focused UI
+- Fixed settings modal layout issues
+- Added responsive mobile design
+- Removed API Keys section from settings
 
-### AI Model Configuration
-Models are configured in `lib/ai-providers.ts`:
-- Multiple provider support (OpenAI, Google)
-- Easy model switching
-- Extensible for adding new providers
-- Environment-based API key management
-
-## Future Enhancements (TODO)
-
-1. **Image Upload Functionality**
-   - Camera integration for crop photos
-   - Gallery selection for existing images
-   - Image analysis for disease detection
-
-2. **Voice Input**
-   - Live transcription support
-   - Multi-language voice recognition
-   - Voice commands for navigation
-
-3. **Additional Features**
-   - Offline mode with cached responses
-   - Export chat history
-   - Multi-language support
-   - Weather API integration
-   - Market price feeds
-   - Community forum integration
-
-## Browser Compatibility
-- Chrome/Edge 90+
-- Firefox 88+
-- Safari 14+
-- Mobile browsers (iOS Safari, Chrome Mobile)
-
-## Known Issues
-- Hydration warnings may appear with browser extensions (Dashlane, LastPass) - these are harmless
-- Development mode shows verbose logging - normal behavior
-
-## Contributing Guidelines
-1. Follow existing code style and conventions
-2. Use TypeScript for all new components
-3. Ensure mobile responsiveness
-4. Add proper error handling
-5. Include loading states for async operations
-6. Test on multiple screen sizes
-7. Maintain agricultural focus in features
-
-## License
-This project is private and proprietary.
-
----
-
-**Last Updated**: September 27, 2025
-**Version**: 1.0.0
-**Status**: Development Checkpoint
+### Checkpoint #1: Initial Setup
+**Commit Hash**: `45ac4e8`
+**Date**: September 26, 2025
+**Description**: Initial Next.js app creation
