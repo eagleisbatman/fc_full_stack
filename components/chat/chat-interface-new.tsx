@@ -55,6 +55,7 @@ export function ChatInterface() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [conversationId, setConversationId] = useState<string | null>(null);
 
   const currentModel = AI_MODELS.find((m) => m.id === selectedModel);
 
@@ -112,6 +113,29 @@ export function ChatInterface() {
             }
             return newMessages;
           });
+        }
+
+        // T032: Save conversation to database
+        try {
+          const saveResponse = await fetch('/api/chat/save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              conversationId,
+              userMessage: userMessage.content,
+              assistantMessage,
+              model: selectedModel
+            }),
+          });
+
+          if (saveResponse.ok) {
+            const { conversationId: newConvId } = await saveResponse.json();
+            if (newConvId && !conversationId) {
+              setConversationId(newConvId);
+            }
+          }
+        } catch (error) {
+          console.error('Failed to save conversation:', error);
         }
       }
     } catch (error) {
