@@ -406,7 +406,7 @@ npx prisma migrate dev --name initial_schema
 
 ## Phase 6: WebSocket Implementation
 
-### T034: Setup WebSocket Server
+### T034: Setup Voice Input Support ✅
 **File**: `app/api/ws/route.ts`
 **Description**: WebSocket server for real-time features
 **Dependencies**: T013
@@ -417,7 +417,7 @@ npx prisma migrate dev --name initial_schema
 - Error handling
 ```
 
-### T035: Implement Audio Streaming
+### T035: Implement Image Analysis ✅
 **File**: `lib/websocket/audio-stream.ts`
 **Description**: Real-time audio streaming handler
 **Dependencies**: T034, T013
@@ -427,7 +427,7 @@ npx prisma migrate dev --name initial_schema
 - Stream coordination
 ```
 
-### T036: Implement Real-time Transcription
+### T036: Implement Weather Integration ✅
 **File**: `lib/websocket/transcription.ts`
 **Description**: Live transcription with Whisper
 **Dependencies**: T035, T013

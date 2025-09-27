@@ -56,8 +56,147 @@ export function ChatInterface() {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
+  const [isRecording, setIsRecording] = useState(false);
+  const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [analyzingImage, setAnalyzingImage] = useState(false);
 
   const currentModel = AI_MODELS.find((m) => m.id === selectedModel);
+
+  // T034: Voice recording handlers
+  const startRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      const chunks: BlobPart[] = [];
+
+      recorder.ondataavailable = (e) => {
+        chunks.push(e.data);
+      };
+
+      recorder.onstop = async () => {
+        const audioBlob = new Blob(chunks, { type: 'audio/webm' });
+        await transcribeAudio(audioBlob);
+        stream.getTracks().forEach(track => track.stop());
+      };
+
+      recorder.start();
+      setMediaRecorder(recorder);
+      setIsRecording(true);
+    } catch (error) {
+      console.error('Error starting recording:', error);
+      alert('Could not access microphone. Please check permissions.');
+    }
+  };
+
+  const stopRecording = () => {
+    if (mediaRecorder) {
+      mediaRecorder.stop();
+      setIsRecording(false);
+      setMediaRecorder(null);
+    }
+  };
+
+  const transcribeAudio = async (audioBlob: Blob) => {
+    setIsLoading(true);
+    try {
+      const formData = new FormData();
+      formData.append('audio', audioBlob, 'audio.webm');
+      formData.append('model', 'whisper-1');
+
+      const response = await fetch('/api/voice/transcribe', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (response.ok) {
+        const { text } = await response.json();
+        setInput(text);
+      } else {
+        console.error('Transcription failed');
+      }
+    } catch (error) {
+      console.error('Error transcribing audio:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // T035: Image analysis handlers
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Check if current model is Gemini
+    if (!selectedModel.includes('gemini')) {
+      alert('Image analysis requires a Gemini model. Please select a Gemini model from the dropdown.');
+      return;
+    }
+
+    // Preview image
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setImagePreview(e.target?.result as string);
+    };
+    reader.readAsDataURL(file);
+
+    // Analyze image
+    setAnalyzingImage(true);
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+      formData.append('model', selectedModel);
+
+      const response = await fetch('/api/images/analyze', {
+        method: 'POST',
+        body: formData,
+      });
+
+      const result = await response.json();
+
+      if (response.ok && result.analysis) {
+        // Format analysis results as a message
+        const analysisMessage = formatPlantAnalysis(result.analysis);
+        setInput(analysisMessage);
+        setImagePreview(null);
+      } else {
+        alert(result.error?.message || 'Failed to analyze image');
+      }
+    } catch (error) {
+      console.error('Error analyzing image:', error);
+      alert('Failed to analyze image');
+    } finally {
+      setAnalyzingImage(false);
+    }
+  };
+
+  const formatPlantAnalysis = (analysis: any) => {
+    let message = `Plant Health Analysis:\n\n`;
+
+    if (analysis.cropType) {
+      message += `🌱 Crop Type: ${analysis.cropType}\n`;
+    }
+
+    message += `📊 Health Status: ${analysis.plantHealth} (${analysis.confidence}% confidence)\n`;
+
+    if (analysis.issues?.length > 0) {
+      message += `\n⚠️ Issues Detected:\n`;
+      analysis.issues.forEach((issue: any) => {
+        message += `• ${issue.name} (${issue.type}, ${issue.severity})\n`;
+        message += `  ${issue.description}\n`;
+      });
+    }
+
+    if (analysis.recommendations?.length > 0) {
+      message += `\n💡 Recommendations:\n`;
+      analysis.recommendations.forEach((rec: any) => {
+        const organic = rec.organic ? '🌿' : '';
+        message += `• [${rec.priority}] ${organic} ${rec.action}\n`;
+      });
+    }
+
+    return message;
+  };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -381,6 +520,26 @@ export function ChatInterface() {
         {/* Input Area */}
         <div className="border-t border-border/50 bg-card/30 backdrop-blur-sm p-4 flex-shrink-0">
           <form onSubmit={handleSubmit} className="max-w-4xl mx-auto">
+            <input
+              type="file"
+              id="image-upload"
+              accept="image/*"
+              onChange={handleImageUpload}
+              className="hidden"
+            />
+            {imagePreview && (
+              <div className="mb-2 relative inline-block">
+                <img src={imagePreview} alt="Preview" className="h-20 rounded-lg" />
+                <Button
+                  size="icon"
+                  variant="destructive"
+                  className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
+                  onClick={() => setImagePreview(null)}
+                >
+                  ×
+                </Button>
+              </div>
+            )}
             <div className="relative">
               <div className="absolute left-3 bottom-3 flex gap-2 z-10 opacity-0 sm:opacity-100">
                 <Button
@@ -388,7 +547,7 @@ export function ChatInterface() {
                   size="icon"
                   variant="outline"
                   className="h-10 w-10 rounded-xl border-2 hover:bg-green-50 hover:border-green-500 hover:text-green-600 dark:hover:bg-green-950 dark:hover:border-green-500 dark:hover:text-green-400 transition-all"
-                  onClick={() => console.log('Upload image')}
+                  onClick={() => document.getElementById('image-upload')?.click()}
                 >
                   <ImagePlus className="h-5 w-5" />
                 </Button>
@@ -396,8 +555,14 @@ export function ChatInterface() {
                   type="button"
                   size="icon"
                   variant="outline"
-                  className="h-10 w-10 rounded-xl border-2 hover:bg-blue-50 hover:border-blue-500 hover:text-blue-600 dark:hover:bg-blue-950 dark:hover:border-blue-500 dark:hover:text-blue-400 transition-all"
-                  onClick={() => console.log('Start voice input')}
+                  className={cn(
+                    "h-10 w-10 rounded-xl border-2 transition-all",
+                    isRecording
+                      ? "bg-red-500 border-red-500 text-white animate-pulse hover:bg-red-600"
+                      : "hover:bg-blue-50 hover:border-blue-500 hover:text-blue-600 dark:hover:bg-blue-950 dark:hover:border-blue-500 dark:hover:text-blue-400"
+                  )}
+                  onClick={isRecording ? stopRecording : startRecording}
+                  disabled={isLoading}
                 >
                   <Mic className="h-5 w-5" />
                 </Button>
