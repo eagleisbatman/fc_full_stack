@@ -31,15 +31,19 @@ export const authOptions: NextAuthOptions = {
           return false // Reject sign-in
         }
 
-        // Update user domain if user exists
+        // Check if user exists
         const existingUser = await prisma.user.findUnique({
           where: { email: user.email }
         })
 
-        if (existingUser) {
+        if (existingUser && !existingUser.domain) {
+          // Update existing user with domain if not set
           await prisma.user.update({
             where: { email: user.email },
-            data: { domain: emailDomain }
+            data: {
+              domain: emailDomain,
+              emailVerified: existingUser.emailVerified || new Date()
+            }
           })
         }
       }

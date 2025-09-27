@@ -101,6 +101,7 @@ export function SettingsModal() {
   const [activeSection, setActiveSection] = useState('profile');
   const [hasChanges, setHasChanges] = useState(false);
   const [savedSections, setSavedSections] = useState<string[]>([]);
+  const [userProfile, setUserProfile] = useState<any>(null);
   const [settings, setSettings] = useState({
     // Farm Profile
     farmName: '',
@@ -151,7 +152,25 @@ export function SettingsModal() {
     if (savedSettings) {
       setSettings(JSON.parse(savedSettings));
     }
-  }, []);
+
+    // Fetch user profile when modal opens
+    if (open) {
+      fetch('/api/user/profile')
+        .then(res => res.json())
+        .then(data => {
+          if (data.profile) {
+            setUserProfile(data.profile);
+            // Update settings with user profile data
+            setSettings(prev => ({
+              ...prev,
+              farmerName: data.profile.name || prev.farmerName,
+              location: data.profile.location ? JSON.stringify(data.profile.location) : prev.location
+            }));
+          }
+        })
+        .catch(err => console.error('Failed to fetch profile:', err));
+    }
+  }, [open]);
 
   const handleSave = () => {
     localStorage.setItem('farmerChatSettings', JSON.stringify(settings));
@@ -196,7 +215,7 @@ export function SettingsModal() {
                 </div>
               </div>
             </div>
-            <ScrollArea className="h-[calc(100%-80px)]">
+            <ScrollArea className="h-[calc(100%-80px)] scrollbar-thin">
               <nav className="p-3 space-y-1">
                 {settingsSections.map((section) => {
                   const Icon = section.icon;
@@ -254,14 +273,58 @@ export function SettingsModal() {
                 </SelectContent>
               </Select>
             </div>
-            <ScrollArea className="flex-1">
-              <div className="p-4 md:p-6">
+            <ScrollArea className="flex-1 max-h-[calc(100vh-280px)] scrollbar-thin">
+              <div className="p-4 md:p-6 pb-24">
                 {activeSection === 'profile' && (
                   <div className="space-y-6">
                     <div>
                       <h3 className="text-2xl font-semibold mb-2">Farm Profile</h3>
                       <p className="text-sm text-muted-foreground">Manage your farm information and personal details</p>
                     </div>
+
+                    {userProfile && (
+                      <div className="bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 rounded-xl p-4 border border-green-200 dark:border-green-800">
+                        <div className="flex items-center gap-4">
+                          {userProfile.image && (
+                            <img
+                              src={userProfile.image}
+                              alt={userProfile.name}
+                              className="w-16 h-16 rounded-full border-2 border-white dark:border-gray-800 shadow-md"
+                            />
+                          )}
+                          <div className="flex-1">
+                            <h4 className="font-semibold text-lg">{userProfile.name}</h4>
+                            <p className="text-sm text-muted-foreground">{userProfile.email}</p>
+                            <div className="flex gap-2 mt-1">
+                              <Badge variant="secondary" className="text-xs">
+                                {userProfile.domain}
+                              </Badge>
+                              <Badge variant="outline" className="text-xs">
+                                {userProfile.language.toUpperCase()} • {userProfile.timezone}
+                              </Badge>
+                            </div>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-xs text-muted-foreground">Member since</p>
+                            <p className="text-sm font-medium">
+                              {new Date(userProfile.createdAt).toLocaleDateString()}
+                            </p>
+                          </div>
+                        </div>
+                        {userProfile.stats && (
+                          <div className="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-green-200 dark:border-green-800">
+                            <div className="flex items-center gap-2">
+                              <BarChart3 className="h-4 w-4 text-green-600 dark:text-green-500" />
+                              <span className="text-sm">{userProfile.stats.conversationCount} Conversations</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Database className="h-4 w-4 text-green-600 dark:text-green-500" />
+                              <span className="text-sm">{userProfile.stats.uploadCount} Uploads</span>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
 
                     <div className="grid gap-6">
                       <div className="bg-card border rounded-xl p-6">
