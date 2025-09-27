@@ -65,10 +65,15 @@ The chat route checks for API keys before model initialization and returns appro
 
 ⚠️ **MANDATORY**: Update the checkpoints section below when making significant commits.
 
-### Checkpoint #3: CLAUDE.md Improvements
-**Commit Hash**: `467bfd2`
+### Checkpoint #4: Project Constitution
+**Commit Hash**: `aadd9fd`
 **Date**: September 27, 2025
-**Description**: Added Git checkpoints section and documentation requirements
+**Description**: Established FarmerChat constitution v1.0.0 with 5 core principles
+
+### Checkpoint #3: CLAUDE.md Improvements
+**Commit Hash**: `467bfd2` (and `bf99c87`)
+**Date**: September 27, 2025
+**Description**: Added Git checkpoints section and refactored following /init guidelines
 
 ### Checkpoint #2: Initial FarmerChat Implementation
 **Commit Hash**: `55f4d44`
