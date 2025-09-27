@@ -1,0 +1,321 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  previewFeatures = ["jsonProtocol", "fullTextSearch", "fullTextIndex"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// Phase 3: Data Models Implementation
+// ============================================
+
+// T014: User Model
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String?
+  image         String?
+  emailVerified DateTime?
+  domain        String    // digitalgreen.org or digitalgreentrust.org
+
+  // Preferences
+  language      String    @default("en")
+  timezone      String    @default("UTC")
+  location      Json?     // Stores location hierarchy
+
+  // Relations
+  accounts      Account[]
+  sessions      Session[]
+  conversations Conversation[]
+  uploads       Upload[]
+
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([email])
+  @@index([domain])
+}
+
+// NextAuth.js required models
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+// T015: Conversation Model
+model Conversation {
+  id          String   @id @default(cuid())
+  userId      String
+  title       String
+  summary     String?  @db.Text
+  starred     Boolean  @default(false)
+  archived    Boolean  @default(false)
+
+  // Metadata
+  metadata    Json?    // Store tags, categories, etc.
+  lastMessageAt DateTime?
+
+  // Relations
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages    Message[]
+  uploads     ConversationUpload[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId, archived])
+  @@index([userId, starred])
+  @@index([lastMessageAt])
+}
+
+// T016: Message Model
+model Message {
+  id             String   @id @default(cuid())
+  conversationId String
+  role           Role     @default(USER)
+  content        String   @db.Text
+
+  // AI specific
+  model          String?  // gpt-4o, gemini-pro, etc.
+  tokens         Int?     // Token count
+  functionCalls  Json?    // Store function call data
+
+  // Voice/Audio
+  audioUrl       String?  // MinIO URL for audio
+  transcription  String?  @db.Text
+  language       String?  // Detected language
+
+  // Images
+  images         MessageImage[]
+
+  // Relations
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  createdAt      DateTime @default(now())
+
+  @@index([conversationId])
+  @@index([createdAt])
+}
+
+enum Role {
+  USER
+  ASSISTANT
+  SYSTEM
+  FUNCTION
+}
+
+// T017: Upload Model (MinIO references)
+model Upload {
+  id          String   @id @default(cuid())
+  userId      String
+  filename    String
+  mimeType    String
+  size        Int      // bytes
+  bucket      String   // MinIO bucket
+  key         String   // MinIO object key
+  url         String   // Public/signed URL
+
+  // Metadata
+  metadata    Json?    // EXIF, dimensions, etc.
+
+  // Relations
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([key])
+}
+
+// Supporting models for relations
+model MessageImage {
+  id        String   @id @default(cuid())
+  messageId String
+  uploadId  String
+  caption   String?
+
+  // Relations
+  message   Message  @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
+}
+
+model ConversationUpload {
+  id             String       @id @default(cuid())
+  conversationId String
+  uploadId       String
+  purpose        String       // analysis, reference, etc.
+
+  // Relations
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  createdAt      DateTime     @default(now())
+
+  @@index([conversationId])
+}
+
+// T018: Crop Models
+model Crop {
+  id            String   @id @default(cuid())
+  name          String
+  scientificName String?
+  category      String   // cereals, pulses, vegetables, fruits
+
+  // Localization
+  nameTranslations Json   // {hi: "गेहूं", ta: "கோதுமை"}
+
+  // Growing info
+  seasons       String[] // kharif, rabi, zaid
+  duration      Int?     // days to harvest
+  regions       String[] // suitable regions
+
+  // Relations
+  varieties     CropVariety[]
+  diseases      CropDisease[]
+  pests         CropPest[]
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([category])
+  @@index([name])
+}
+
+model CropVariety {
+  id          String   @id @default(cuid())
+  cropId      String
+  name        String
+  code        String?  @unique
+
+  // Characteristics
+  yield       String?  // tons/hectare
+  duration    Int?     // days
+  resistance  String[] // Disease/pest resistance
+
+  // Regional
+  suitableRegions String[]
+
+  // Relations
+  crop        Crop     @relation(fields: [cropId], references: [id])
+
+  @@index([cropId])
+}
+
+model CropDisease {
+  id          String   @id @default(cuid())
+  cropId      String
+  name        String
+
+  // Details
+  symptoms    String   @db.Text
+  causes      String   @db.Text
+  prevention  String   @db.Text
+  treatment   String   @db.Text
+
+  // Localization
+  translations Json
+
+  // Images
+  imageUrls   String[]
+
+  // Relations
+  crop        Crop     @relation(fields: [cropId], references: [id])
+
+  @@index([cropId])
+  @@index([name])
+}
+
+model CropPest {
+  id          String   @id @default(cuid())
+  cropId      String
+  name        String
+
+  // Details
+  identification String   @db.Text
+  damage        String   @db.Text
+  control       String   @db.Text
+
+  // Localization
+  translations Json
+
+  // Images
+  imageUrls   String[]
+
+  // Relations
+  crop        Crop     @relation(fields: [cropId], references: [id])
+
+  @@index([cropId])
+  @@index([name])
+}
+
+// T019: Location Model
+model Location {
+  id          String   @id @default(cuid())
+  osmId       String?  @unique // OpenStreetMap ID
+
+  // Hierarchy
+  country     String
+  state       String?
+  district    String?
+  block       String?
+  village     String?
+
+  // Coordinates
+  latitude    Float
+  longitude   Float
+
+  // Metadata
+  population  Int?
+  area        Float?   // sq km
+  elevation   Int?     // meters
+
+  // Agricultural data
+  soilType    String?
+  rainfall    Float?   // mm/year
+  mainCrops   String[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([country, state, district])
+  @@index([latitude, longitude])
+}

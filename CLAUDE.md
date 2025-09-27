@@ -2,6 +2,8 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+**Current Year Context**: 2025 - When performing web searches or looking for documentation, prioritize recent content from 2024-2025 to ensure information is current and relevant.
+
 ## Project: FarmerChat - AI Agricultural Assistant
 
 A Next.js 15 application providing AI-powered agricultural assistance with multi-model support (OpenAI, Google Gemini) and a farm-focused interface.
