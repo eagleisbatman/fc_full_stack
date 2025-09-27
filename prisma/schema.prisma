@@ -22,7 +22,7 @@ model User {
   name          String?
   image         String?
   emailVerified DateTime?
-  domain        String    // digitalgreen.org or digitalgreentrust.org
+  domain        String?   // digitalgreen.org or digitalgreentrust.org
 
   // Preferences
   language      String    @default("en")

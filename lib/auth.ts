@@ -31,36 +31,49 @@ export const authOptions: NextAuthOptions = {
           return false // Reject sign-in
         }
 
-        // Update user domain
-        await prisma.user.update({
-          where: { email: user.email },
-          data: { domain: emailDomain }
+        // Update user domain if user exists
+        const existingUser = await prisma.user.findUnique({
+          where: { email: user.email }
         })
+
+        if (existingUser) {
+          await prisma.user.update({
+            where: { email: user.email },
+            data: { domain: emailDomain }
+          })
+        }
       }
 
       return true
     },
     async session({ session, token, user }) {
       // Add user ID to session
-      if (session.user && user) {
-        session.user.id = user.id
+      if (session.user) {
+        // For JWT strategy, user info comes from token
+        if (token?.sub) {
+          session.user.id = token.sub
 
-        // Add user preferences
-        const dbUser = await prisma.user.findUnique({
-          where: { id: user.id },
-          select: {
-            language: true,
-            timezone: true,
-            location: true,
-            domain: true
+          // Get user from database by email
+          if (session.user.email) {
+            const dbUser = await prisma.user.findUnique({
+              where: { email: session.user.email },
+              select: {
+                id: true,
+                language: true,
+                timezone: true,
+                location: true,
+                domain: true
+              }
+            })
+
+            if (dbUser) {
+              session.user.id = dbUser.id
+              session.user.language = dbUser.language
+              session.user.timezone = dbUser.timezone
+              session.user.location = dbUser.location
+              session.user.domain = dbUser.domain
+            }
           }
-        })
-
-        if (dbUser) {
-          session.user.language = dbUser.language
-          session.user.timezone = dbUser.timezone
-          session.user.location = dbUser.location
-          session.user.domain = dbUser.domain
         }
       }
 
