@@ -1,5 +1,55 @@
 # FarmerChat - AI Agricultural Assistant
 
+⚠️ **IMPORTANT DOCUMENTATION INSTRUCTIONS** ⚠️
+> **ALWAYS update this file when creating Git checkpoints!**
+>
+> When working with Claude or any AI assistant on this project:
+> 1. **Document EVERY Git checkpoint** in the Git Checkpoints section below
+> 2. Include commit hash, date, and detailed description of changes
+> 3. Update this file BEFORE committing when making significant changes
+> 4. Keep checkpoints organized chronologically with most recent first
+> 5. Use descriptive commit messages and reference them here
+
+## Git Checkpoints
+
+### Checkpoint #2: Initial FarmerChat Implementation
+**Commit Hash**: `55f4d44`
+**Date**: September 27, 2025
+**Branch**: main
+**Description**: Complete transformation of Next.js starter into FarmerChat agricultural assistant
+
+#### Changes Made:
+- ✅ Rebranded entire application as FarmerChat with agricultural theme
+- ✅ Implemented comprehensive settings modal with 6 farm-focused sections
+- ✅ Fixed critical UI issues (Cancel/Save buttons visibility, sidebar text cutoff)
+- ✅ Added responsive mobile design with hamburger menu and overlay
+- ✅ Created polished chat interface with AI model selection
+- ✅ Added gradient backgrounds, smooth transitions, dark/light theme support
+- ✅ Removed API Keys section (managed by service provider, not end users)
+- ✅ Created comprehensive CLAUDE.md documentation
+- ✅ Added 26 new component files (UI components, chat interface, settings)
+- ✅ Configured TypeScript types and AI provider integrations
+
+#### Files Changed:
+- 32 files changed
+- 8,886 insertions(+)
+- 2,547 deletions(-)
+
+#### Rollback Command:
+```bash
+git reset --hard 55f4d44
+```
+
+---
+
+### Checkpoint #1: Initial Next.js Setup
+**Commit Hash**: `45ac4e8`
+**Date**: September 26, 2025
+**Branch**: main
+**Description**: Initial commit from Create Next App with TypeScript and Tailwind CSS
+
+---
+
 ## Project Overview
 FarmerChat is a modern, responsive web application that provides AI-powered agricultural assistance to farmers. Built with Next.js 15, TypeScript, and Tailwind CSS, it offers a polished chat interface with comprehensive settings management and farm-focused features.
 
