@@ -2,7 +2,7 @@
 
 import { useSession } from 'next-auth/react'
 import { redirect } from 'next/navigation'
-import { ChatInterface } from '@/components/chat/chat-interface-new'
+import { ChatInterface } from '@/components/chat/chat-interface'
 
 export default function ChatPage() {
   const { data: session, status } = useSession({

@@ -4,6 +4,29 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Current Year Context**: 2025 - When performing web searches or looking for documentation, prioritize recent content from 2024-2025 to ensure information is current and relevant.
 
+## CRITICAL CODE ORGANIZATION RULES
+
+### File Naming and Updates
+- **NEVER** create duplicate files with suffixes like `-new`, `-02`, `-copy`, etc.
+- **ALWAYS** update existing files in place
+- Do NOT create `chat-interface-new.tsx` when `chat-interface.tsx` exists - modify the original
+- Do NOT create `settings-modal-02.tsx` when `settings-modal.tsx` exists - modify the original
+
+### Component Modularity
+- When a component file exceeds 200-300 lines, refactor it into smaller modules
+- Break large components into:
+  - Parent component (orchestration)
+  - Child components (specific features)
+  - Utility functions (separate files)
+  - Type definitions (separate files if needed)
+- Example: `chat-interface.tsx` should import `voice-recorder.tsx`, `message-list.tsx`, `input-area.tsx` etc.
+
+### Code Modification Best Practices
+- Fix issues in the original file, don't create alternatives
+- Use the Edit or MultiEdit tools to modify existing code
+- Maintain consistent file naming throughout the project
+- When refactoring, create new module files but update the original parent file
+
 ## Project: FarmerChat - AI Agricultural Assistant
 
 A Next.js 15 application providing AI-powered agricultural assistance with multi-model support (OpenAI, Google Gemini) and a farm-focused interface.

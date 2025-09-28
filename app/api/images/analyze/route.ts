@@ -88,13 +88,12 @@ export async function POST(request: NextRequest) {
     If the image doesn't contain plants or crops, return plantHealth as "unknown".`
 
     try {
-      // Use Gemini model for image analysis
-      const model = google('gemini-1.5-flash')
+      // Always use Gemini 2.5 Flash for image analysis
+      const model = google('gemini-2.5-flash')
 
       const result = await generateObject({
         model,
         schema: plantAnalysisSchema,
-        prompt: agriculturalPrompt,
         messages: [
           {
             role: 'user',

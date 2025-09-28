@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Check for weather API key (OpenWeatherMap)
-    if (!process.env.OPENWEATHER_API_KEY) {
+    if (!process.env.OPENWEATHERMAP_API_KEY) {
       return NextResponse.json(
         { error: { code: 'CONFIG_ERROR', message: 'Weather API key not configured' } },
         { status: 500 }
@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
 
       if (!latitude || !longitude) {
         // Geocode the location
-        const geocodeUrl = `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(location!)}&limit=1&appid=${process.env.OPENWEATHER_API_KEY}`
+        const geocodeUrl = `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(location!)}&limit=1&appid=${process.env.OPENWEATHERMAP_API_KEY}`
         const geocodeResponse = await fetch(geocodeUrl)
 
         if (!geocodeResponse.ok) {
@@ -68,7 +68,7 @@ export async function GET(request: NextRequest) {
       }
 
       // Get current weather
-      const weatherUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${latitude}&lon=${longitude}&units=metric&appid=${process.env.OPENWEATHER_API_KEY}`
+      const weatherUrl = `https://api.openweathermap.org/data/2.5/weather?lat=${latitude}&lon=${longitude}&units=metric&appid=${process.env.OPENWEATHERMAP_API_KEY}`
       const weatherResponse = await fetch(weatherUrl)
 
       if (!weatherResponse.ok) {
@@ -78,7 +78,7 @@ export async function GET(request: NextRequest) {
       weatherData = await weatherResponse.json()
 
       // Get 5-day forecast
-      const forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?lat=${latitude}&lon=${longitude}&units=metric&appid=${process.env.OPENWEATHER_API_KEY}`
+      const forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?lat=${latitude}&lon=${longitude}&units=metric&appid=${process.env.OPENWEATHERMAP_API_KEY}`
       const forecastResponse = await fetch(forecastUrl)
 
       if (!forecastResponse.ok) {

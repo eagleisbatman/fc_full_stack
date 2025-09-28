@@ -273,8 +273,8 @@ export function SettingsModal() {
                 </SelectContent>
               </Select>
             </div>
-            <ScrollArea className="flex-1 max-h-[calc(100vh-280px)] scrollbar-thin">
-              <div className="p-4 md:p-6 pb-24">
+            <ScrollArea className="flex-1 max-h-[calc(85vh-180px)] scrollbar-thin">
+              <div className="p-4 md:p-6">
                 {activeSection === 'profile' && (
                   <div className="space-y-6">
                     <div>

@@ -9,21 +9,24 @@ datasource db {
 }
 
 model User {
-  id            String         @id @default(cuid())
-  email         String         @unique
-  name          String?
-  image         String?
-  emailVerified DateTime?
-  domain        String?
-  language      String         @default("en")
-  timezone      String         @default("UTC")
-  location      Json?
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  accounts      Account[]
-  conversations Conversation[]
-  sessions      Session[]
-  uploads       Upload[]
+  id                 String         @id @default(cuid())
+  email              String         @unique
+  name               String?
+  image              String?
+  emailVerified      DateTime?
+  domain             String?
+  language           String         @default("en")
+  timezone           String         @default("UTC")
+  location           Json?
+  lastKnownLocation  String?
+  lastKnownLatitude  Float?
+  lastKnownLongitude Float?
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  accounts           Account[]
+  conversations      Conversation[]
+  sessions           Session[]
+  uploads            Upload[]
 
   @@index([email])
   @@index([domain])

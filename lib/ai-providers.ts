@@ -34,12 +34,12 @@ export const AI_MODELS: AIModel[] = [
     description: 'Fast and efficient for simple tasks',
   },
 
-  // Google Gemini Models - Latest versions
+  // Google Gemini Models - Latest 2.5 versions (correct model IDs)
   {
     id: 'gemini-2.5-pro',
     name: 'Gemini 2.5 Pro',
     provider: 'google',
-    description: 'Most capable with thinking process',
+    description: 'Most powerful with adaptive thinking',
   },
   {
     id: 'gemini-2.5-flash',
@@ -52,18 +52,6 @@ export const AI_MODELS: AIModel[] = [
     name: 'Gemini 2.5 Flash Lite',
     provider: 'google',
     description: 'Lightweight and efficient',
-  },
-  {
-    id: 'gemini-2.0-flash',
-    name: 'Gemini 2.0 Flash',
-    provider: 'google',
-    description: 'Latest 2.0 flash model',
-  },
-  {
-    id: 'gemini-2.0-flash-exp',
-    name: 'Gemini 2.0 Flash Exp',
-    provider: 'google',
-    description: 'Experimental flash model',
   },
   {
     id: 'gemini-1.5-pro',
