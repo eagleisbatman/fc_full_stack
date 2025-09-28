@@ -21,7 +21,8 @@ import {
   CloudRain,
   Bug,
   Droplets,
-  Menu
+  Menu,
+  X
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -67,6 +68,7 @@ export function ChatInterface() {
   const [audioAnalyser, setAudioAnalyser] = useState<AnalyserNode | null>(null);
   const [isTranscribing, setIsTranscribing] = useState(false);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
   const [analyzingImage, setAnalyzingImage] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [showLocationPopup, setShowLocationPopup] = useState(false);
@@ -251,91 +253,67 @@ export function ChatInterface() {
       setErrorMessage('Image analysis requires a Gemini model. Please select a Gemini model from the dropdown.');
       // Clear error after 5 seconds
       setTimeout(() => setErrorMessage(null), 5000);
+      // Reset file input
+      e.target.value = '';
       return;
     }
 
-    // Preview image
+    // Store file and preview image
+    setImageFile(file);
     const reader = new FileReader();
     reader.onload = (e) => {
       setImagePreview(e.target?.result as string);
     };
     reader.readAsDataURL(file);
 
-    // Analyze image
-    setAnalyzingImage(true);
-    try {
-      const formData = new FormData();
-      formData.append('image', file);
-      formData.append('model', selectedModel);
-
-      const response = await fetch('/api/images/analyze', {
-        method: 'POST',
-        body: formData,
-      });
-
-      const result = await response.json();
-
-      if (response.ok && result.analysis) {
-        // Format analysis results as a message
-        const analysisMessage = formatPlantAnalysis(result.analysis);
-        setInput(analysisMessage);
-        setImagePreview(null);
-      } else {
-        setErrorMessage(result.error?.message || 'Failed to analyze image');
-        setTimeout(() => setErrorMessage(null), 5000);
-      }
-    } catch (error) {
-      console.error('Error analyzing image:', error);
-      setErrorMessage('Failed to analyze image. Please try again.');
-      setTimeout(() => setErrorMessage(null), 5000);
-    } finally {
-      setAnalyzingImage(false);
-    }
+    // Reset file input so same file can be selected again
+    e.target.value = '';
   };
 
-  const formatPlantAnalysis = (analysis: any) => {
-    let message = `Plant Health Analysis:\n\n`;
-
-    if (analysis.cropType) {
-      message += `🌱 Crop Type: ${analysis.cropType}\n`;
+  const clearImage = () => {
+    setImagePreview(null);
+    setImageFile(null);
+    // Reset the file input
+    const fileInput = document.getElementById('image-upload') as HTMLInputElement;
+    if (fileInput) {
+      fileInput.value = '';
     }
-
-    message += `📊 Health Status: ${analysis.plantHealth} (${analysis.confidence}% confidence)\n`;
-
-    if (analysis.issues?.length > 0) {
-      message += `\n⚠️ Issues Detected:\n`;
-      analysis.issues.forEach((issue: any) => {
-        message += `• ${issue.name} (${issue.type}, ${issue.severity})\n`;
-        message += `  ${issue.description}\n`;
-      });
-    }
-
-    if (analysis.recommendations?.length > 0) {
-      message += `\n💡 Recommendations:\n`;
-      analysis.recommendations.forEach((rec: any) => {
-        const organic = rec.organic ? '🌿' : '';
-        message += `• [${rec.priority}] ${organic} ${rec.action}\n`;
-      });
-    }
-
-    return message;
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || isLoading) return;
+    if ((!input.trim() && !imageFile) || isLoading) return;
 
     // Check for weather query and show location popup if needed
     checkForWeatherQuery(input);
 
+    // Prepare message content
+    let messageContent = input;
+    let imageData = null;
+
+    // If there's an image, convert it to base64
+    if (imageFile) {
+      const reader = new FileReader();
+      imageData = await new Promise<string>((resolve) => {
+        reader.onload = (e) => resolve(e.target?.result as string);
+        reader.readAsDataURL(imageFile);
+      });
+
+      // If no text query, add a default prompt for agricultural analysis
+      if (!input.trim()) {
+        messageContent = "Please analyze this image for agricultural issues including diseases, pests, nutrient deficiencies, and overall plant health. Provide specific recommendations for treatment.";
+      }
+    }
+
     const userMessage: Message = {
       id: Date.now().toString(),
       role: 'user',
-      content: input,
+      content: messageContent,
     };
 
     setMessages(prev => [...prev, userMessage]);
     setInput('');
+    clearImage();
     setIsLoading(true);
 
     try {
@@ -346,6 +324,7 @@ export function ChatInterface() {
           messages: [...messages, userMessage],
           modelId: selectedModel,
           location: userLocation, // Pass user location if available
+          image: imageData, // Pass image data if available
         }),
       });
 
@@ -679,16 +658,32 @@ export function ChatInterface() {
               className="hidden"
             />
             {imagePreview && (
-              <div className="mb-2 relative inline-block">
-                <img src={imagePreview} alt="Preview" className="h-20 rounded-lg" />
-                <Button
-                  size="icon"
-                  variant="destructive"
-                  className="absolute -top-2 -right-2 h-6 w-6 rounded-full"
-                  onClick={() => setImagePreview(null)}
-                >
-                  ×
-                </Button>
+              <div className="mb-3 p-3 bg-muted/50 rounded-xl border border-border">
+                <div className="flex items-start gap-3">
+                  <div className="relative">
+                    <img src={imagePreview} alt="Preview" className="h-20 w-20 object-cover rounded-lg" />
+                    <Badge className="absolute -bottom-1 -right-1 text-xs px-1.5 bg-green-600 text-white">
+                      {imageFile?.type.split('/')[1]?.toUpperCase() || 'IMG'}
+                    </Badge>
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm font-medium mb-1">Image attached</p>
+                    <p className="text-xs text-muted-foreground">
+                      {imageFile?.name || 'Ready for agricultural analysis'}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Add a question or send for automatic diagnosis
+                    </p>
+                  </div>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-8 w-8 hover:bg-destructive/10 hover:text-destructive"
+                    onClick={clearImage}
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
             )}
             {errorMessage && (
@@ -742,7 +737,7 @@ export function ChatInterface() {
                 <Button
                   type="submit"
                   size="icon"
-                  disabled={isLoading || !input.trim()}
+                  disabled={isLoading || (!input.trim() && !imageFile)}
                   className="absolute bottom-3 right-3 h-10 w-10 rounded-xl bg-gradient-to-r from-green-600 to-emerald-600 hover:from-green-700 hover:to-emerald-700 text-white shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                 >
                   <Send className="h-5 w-5" />

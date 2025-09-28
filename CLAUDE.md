@@ -90,6 +90,15 @@ The chat route checks for API keys before model initialization and returns appro
 
 ⚠️ **MANDATORY**: Update the checkpoints section below when making significant commits.
 
+### Checkpoint #5: Critical Bug Fixes
+**Commit Hash**: `24f57c4`
+**Date**: September 28, 2025
+**Description**: Fixed weather tool, voice transcription, and chat UI issues
+- Resolved weather tool using multi-step tool calling (stepCountIs)
+- Fixed voice transcription to use actual Whisper API (removed mock)
+- Fixed chat UI with sticky input area and auto-scroll
+- Added real-time waveform visualization for voice recording
+
 ### Checkpoint #4: Project Constitution
 **Commit Hash**: `aadd9fd`
 **Date**: September 27, 2025

@@ -36,7 +36,7 @@ Prioritize sustainable and eco-friendly solutions when possible.`;
 
 export async function POST(req: NextRequest) {
   try {
-    const { messages, modelId, conversationId, location } = await req.json();
+    const { messages, modelId, conversationId, location, image } = await req.json();
 
     // Default to GPT-4o if no model specified
     const selectedModelId = modelId || 'gpt-4o';
@@ -67,10 +67,39 @@ export async function POST(req: NextRequest) {
       systemPrompt += `\n\nUser's current location: ${location.name} (Lat: ${location.latitude}, Lon: ${location.longitude}). Use these coordinates when calling the weather tool if the user asks about weather without specifying a different location.`;
     }
 
-    const enhancedMessages = [
+    // If there's an image in the last message, format it for the model
+    let enhancedMessages = [
       { role: 'system', content: systemPrompt },
       ...messages
     ];
+
+    // If image is provided, modify the last user message to include it
+    if (image && messages.length > 0 && messages[messages.length - 1].role === 'user') {
+      const lastMessage = messages[messages.length - 1];
+
+      // For Gemini models, format with image
+      if (modelConfig?.provider === 'google') {
+        enhancedMessages[enhancedMessages.length - 1] = {
+          role: 'user',
+          content: [
+            {
+              type: 'text',
+              text: lastMessage.content + '\n\nFocus on agricultural analysis: identify crop type, diseases, pests, nutrient deficiencies, and provide specific treatment recommendations.'
+            },
+            {
+              type: 'image',
+              image: image
+            }
+          ]
+        };
+      } else {
+        // For non-Gemini models, just add a note that an image was provided
+        enhancedMessages[enhancedMessages.length - 1] = {
+          role: 'user',
+          content: lastMessage.content + '\n\n[Note: An image was provided but this model does not support image analysis. Please use a Gemini model for image diagnosis.]'
+        };
+      }
+    }
 
     // Stream the response using Vercel AI SDK with tools
     // Use stopWhen to enable multi-step calls as per documentation
